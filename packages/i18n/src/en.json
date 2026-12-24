@@ -290,5 +290,31 @@
     "networkError": "Could not reach speech service. Check your internet connection.",
     "genericError": "Could not start voice search. Please try again.",
     "tryAgain": "Speak again"
+  },
+  "landing": {
+    "badge": "Mali Community · Amravati Melawa 26–27",
+    "headline": "Find the right life partner, spend less time searching.",
+    "subheadline": "Soyarik brings 675+ community melawa profiles together with smart expectation matching, bilingual voice search, and direct family chat.",
+    "trustProfiles": "675+ Verified Book Profiles",
+    "trustLanguages": "Marathi · Hindi · English",
+    "trustApproval": "Admin-approved community access",
+    "trustDirect": "Direct family contact",
+    "previewMatch": "92% match",
+    "previewCatalog": "Amravati #101",
+    "previewName": "Your right match",
+    "previewSub": "Set your expectations — best fits appear first",
+    "previewTag1": "Education",
+    "previewTag2": "City",
+    "previewTag3": "Sub-caste",
+    "featuresTitle": "Built for families, effortless on every phone",
+    "f1Title": "Smart Swipe Deck",
+    "f1Desc": "See the strongest matches first based on age, height, city, sub-caste, education, and income.",
+    "f2Title": "Bilingual & Voice Search",
+    "f2Desc": "Speak a name or serial number in Marathi, Hindi, or English to jump straight to any profile.",
+    "f3Title": "Verified Profiles & Chat",
+    "f3Desc": "Claim your melawa listing, keep a shared family shortlist, and chat directly with verified profiles.",
+    "ctaTitle": "Ready to start discovering?",
+    "ctaSubtitle": "Sign in with Google to access the directory, swipe deck, family shortlist, and messages.",
+    "footerNote": "Soyarik · Exclusively for the Mali community · Admin-verified platform"
   }
 }

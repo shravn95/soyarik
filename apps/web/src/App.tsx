@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Compass,
   HeartHandshake,
+  Loader2,
   MessageCircle,
   Search,
   Shield,
@@ -19,6 +20,7 @@ import { AdminQueuePage } from "@/features/admin/AdminQueuePage";
 import { MessagesPage } from "@/features/chat/MessagesPage";
 import { MatchModal } from "@/features/deck/MatchModal";
 import { SwipeDeck } from "@/features/deck/SwipeDeck";
+import { LandingPage } from "@/features/landing/LandingPage";
 import { PreferencesWizard } from "@/features/preferences/PreferencesWizard";
 import { MyProfilePage } from "@/features/profile/MyProfilePage";
 import { CandidateDetailDrawer } from "@/features/search/CandidateDetailDrawer";
@@ -38,6 +40,25 @@ type AppTab =
   | "admin";
 
 export function App() {
+  const { isLoaded, isSignedIn } = useCurrentUser();
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <Loader2 className="h-7 w-7 animate-spin text-accent" />
+      </div>
+    );
+  }
+
+  // Signed-out visitors see the dedicated public landing page (no directory/profile data exposed).
+  if (!isSignedIn) {
+    return <LandingPage />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<AppTab>("discover");
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
@@ -99,19 +120,19 @@ export function App() {
 
   return (
     <div className="min-h-screen text-ink">
-      {/* Floating iOS Frosted Glass Top Bar */}
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
-        <div className="glass-bar mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-[26px] px-3.5 py-2 sm:px-4">
+      {/* Floating Top Bar */}
+      <header className="sticky top-0 z-30 px-2.5 pt-2.5 sm:px-5 sm:pt-4">
+        <div className="glass-bar mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-[22px] px-3 py-2 sm:gap-3 sm:rounded-[26px] sm:px-4">
           <button
             type="button"
             onClick={() => setActiveTab("discover")}
-            className="flex shrink-0 cursor-pointer items-center gap-2.5 text-left"
+            className="flex shrink-0 cursor-pointer items-center gap-2 text-left sm:gap-2.5"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-brand text-accent shadow-[0_8px_20px_-8px_rgba(13,12,34,0.55)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-brand text-accent shadow-[0_8px_20px_-8px_rgba(13,12,34,0.55)] sm:h-10 sm:w-10 sm:rounded-[14px]">
               <HeartHandshake className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="whitespace-nowrap text-[19px] font-extrabold leading-tight tracking-[-0.035em] text-ink">
+              <h1 className="whitespace-nowrap text-[17px] font-extrabold leading-tight tracking-[-0.035em] text-ink sm:text-[19px]">
                 {t("app.name")}
               </h1>
               <p className="hidden truncate text-[11px] font-medium text-ink-muted xl:block">
@@ -120,7 +141,7 @@ export function App() {
             </div>
           </button>
 
-          {/* Desktop Liquid Frosted Glass Segmented Navigation */}
+          {/* Desktop Frosted Glass Segmented Navigation */}
           <LayoutGroup id="desktop-nav">
             <nav
               aria-label="Primary"
@@ -161,7 +182,7 @@ export function App() {
             </nav>
           </LayoutGroup>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher />
             <AuthControl />
           </div>
@@ -169,7 +190,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:pb-14">
+      <main className="mx-auto max-w-6xl px-3 pb-24 pt-3 sm:px-6 sm:pt-6 lg:pb-14">
         {activeTab === "discover" && (
           <SwipeDeck
             preferences={matchState.preferences}
@@ -225,13 +246,13 @@ export function App() {
         )}
       </main>
 
-      {/* Floating Detached iOS Liquid Glass Tab Bar (Mobile / Tablet) */}
+      {/* Floating Detached Glass Tab Bar (Mobile / Tablet — fits cleanly on 360px phones) */}
       <LayoutGroup id="mobile-nav">
         <nav
           aria-label="Mobile"
-          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden"
+          className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 lg:hidden"
         >
-          <div className="glass-nav-track mx-auto flex max-w-md items-center gap-1 overflow-x-auto rounded-[28px] p-1.5 shadow-[0_14px_34px_-12px_oklch(0.28_0.04_12/0.24)]">
+          <div className="glass-nav-track mx-auto flex max-w-lg items-center gap-0.5 overflow-x-auto rounded-[24px] p-1 shadow-[0_14px_34px_-12px_rgba(13,12,34,0.22)]">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -241,7 +262,7 @@ export function App() {
                   onClick={() => setActiveTab(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative flex min-h-[48px] min-w-[64px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[22px] px-2 py-1.5 text-[10px] font-semibold transition-colors duration-200",
+                    "relative flex min-h-[48px] min-w-[48px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[19px] px-1 py-1 text-[9.5px] font-bold transition-colors duration-200",
                     isActive ? "text-brand" : "text-ink-muted hover:text-ink"
                   )}
                 >
@@ -249,10 +270,10 @@ export function App() {
                     <motion.span
                       layoutId="mobileNavGlassPill"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="glass-nav-pill pointer-events-none absolute inset-0 rounded-[22px]"
+                      className="glass-nav-pill pointer-events-none absolute inset-0 rounded-[19px]"
                     />
                   )}
-                  <span className="relative z-10 flex flex-col items-center gap-0.5">
+                  <span className="relative z-10 flex w-full flex-col items-center gap-0.5">
                     <div className="relative">
                       {item.icon}
                       {item.badge !== undefined && (
@@ -261,7 +282,7 @@ export function App() {
                         </span>
                       )}
                     </div>
-                    <span className="truncate">{item.label}</span>
+                    <span className="max-w-full truncate">{item.label}</span>
                   </span>
                 </button>
               );
@@ -270,9 +291,9 @@ export function App() {
         </nav>
       </LayoutGroup>
 
-      {/* Frosted Toast Pill */}
+      {/* Toast Pill */}
       {toast && (
-        <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 md:bottom-7">
+        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 lg:bottom-7">
           <div className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-xl">
             <CheckCircle2 className="h-4 w-4 text-cream" />
             <span>{toast}</span>
