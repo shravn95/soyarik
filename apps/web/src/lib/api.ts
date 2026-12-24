@@ -29,6 +29,29 @@ import type {
   UpdateCandidateProfile,
 } from "@soyarik/contracts";
 
+const API_BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "")
+  .trim()
+  .replace(/\/+$/, "");
+
+/**
+ * Resolves a relative API or upload path against VITE_API_BASE_URL in production
+ * (falls back to same-origin relative paths during local Vite dev proxy).
+ */
+export function apiUrl(path: string): string {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export function wsUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  if (API_BASE_URL) {
+    return `${API_BASE_URL.replace(/^http/i, "ws")}${normalizedPath}`;
+  }
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${window.location.host}${normalizedPath}`;
+}
+
 export interface CandidateSearchParams {
   q?: string;
   catalogSlug?: string;
@@ -56,13 +79,13 @@ export interface DbHealthResponse {
 }
 
 export async function fetchDbHealth(): Promise<DbHealthResponse> {
-  const res = await fetch("/health/db");
+  const res = await fetch(apiUrl("/health/db"));
   if (!res.ok) throw new Error("API health check failed");
   return res.json() as Promise<DbHealthResponse>;
 }
 
 export async function fetchCandidateMeta(): Promise<CandidateMeta> {
-  const res = await fetch("/api/candidates/meta");
+  const res = await fetch(apiUrl("/api/candidates/meta"));
   if (!res.ok) throw new Error("Failed to load directory metadata");
   return res.json() as Promise<CandidateMeta>;
 }
@@ -97,7 +120,7 @@ export async function fetchCandidatesSearch(
   if (params.limit !== undefined) sp.set("limit", String(params.limit));
   if (params.offset !== undefined) sp.set("offset", String(params.offset));
 
-  const res = await fetch(`/api/candidates/search?${sp.toString()}`, {
+  const res = await fetch(apiUrl(`/api/candidates/search?${sp.toString()}`), {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   if (!res.ok) throw new Error("Failed to search candidates");
@@ -108,7 +131,7 @@ export async function fetchCandidateDetail(
   id: string,
   token?: string | null
 ): Promise<CandidateDetail> {
-  const res = await fetch(`/api/candidates/${encodeURIComponent(id)}`, {
+  const res = await fetch(apiUrl(`/api/candidates/${encodeURIComponent(id)}`), {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   if (!res.ok) throw new Error("Failed to load candidate details");
@@ -119,7 +142,7 @@ export async function fetchCandidateDeck(
   body: DeckRequest,
   token?: string | null
 ): Promise<DeckResponse> {
-  const res = await fetch("/api/candidates/deck", {
+  const res = await fetch(apiUrl("/api/candidates/deck"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -132,7 +155,7 @@ export async function fetchCandidateDeck(
 }
 
 export async function fetchCurrentUser(token: string): Promise<CurrentUser> {
-  const res = await fetch("/api/auth/me", {
+  const res = await fetch(apiUrl("/api/auth/me"), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load signed-in user");
@@ -143,7 +166,7 @@ export async function updateCurrentUser(
   token: string,
   payload: SyncUserProfile
 ): Promise<CurrentUser> {
-  const res = await fetch("/api/auth/me", {
+  const res = await fetch(apiUrl("/api/auth/me"), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -156,7 +179,7 @@ export async function updateCurrentUser(
 }
 
 export async function fetchMeMatchState(token: string): Promise<MeMatchState> {
-  const res = await fetch("/api/me/match-state", {
+  const res = await fetch(apiUrl("/api/me/match-state"), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load match state");
@@ -167,7 +190,7 @@ export async function saveMePreferences(
   token: string,
   preferences: PartnerPreferences
 ): Promise<PartnerPreferences> {
-  const res = await fetch("/api/me/preferences", {
+  const res = await fetch(apiUrl("/api/me/preferences"), {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -184,7 +207,7 @@ export async function upsertMeSwipe(
   candidateId: string,
   action: SwipeAction
 ): Promise<SwipeRecord & { match?: MatchEvent | null }> {
-  const res = await fetch("/api/me/swipes", {
+  const res = await fetch(apiUrl("/api/me/swipes"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -197,7 +220,7 @@ export async function upsertMeSwipe(
 }
 
 export async function undoMeLastSwipe(token: string): Promise<{ undone: SwipeRecord | null }> {
-  const res = await fetch("/api/me/swipes/last", {
+  const res = await fetch(apiUrl("/api/me/swipes/last"), {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -206,7 +229,7 @@ export async function undoMeLastSwipe(token: string): Promise<{ undone: SwipeRec
 }
 
 export async function clearMeSwipes(token: string): Promise<void> {
-  const res = await fetch("/api/me/swipes", {
+  const res = await fetch(apiUrl("/api/me/swipes"), {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -217,7 +240,7 @@ export async function addMeShortlist(
   token: string,
   candidateId: string
 ): Promise<ShortlistRecord> {
-  const res = await fetch(`/api/me/shortlists/${encodeURIComponent(candidateId)}`, {
+  const res = await fetch(apiUrl(`/api/me/shortlists/${encodeURIComponent(candidateId)}`), {
     method: "PUT",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -230,7 +253,7 @@ export async function updateMeShortlistNote(
   candidateId: string,
   note: string
 ): Promise<void> {
-  const res = await fetch(`/api/me/shortlists/${encodeURIComponent(candidateId)}`, {
+  const res = await fetch(apiUrl(`/api/me/shortlists/${encodeURIComponent(candidateId)}`), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -242,7 +265,7 @@ export async function updateMeShortlistNote(
 }
 
 export async function removeMeShortlist(token: string, candidateId: string): Promise<void> {
-  const res = await fetch(`/api/me/shortlists/${encodeURIComponent(candidateId)}`, {
+  const res = await fetch(apiUrl(`/api/me/shortlists/${encodeURIComponent(candidateId)}`), {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -253,7 +276,7 @@ export async function createClaimRequest(
   token: string,
   payload: CreateClaimRequest
 ): Promise<ClaimSummary> {
-  const res = await fetch("/api/claims", {
+  const res = await fetch(apiUrl("/api/claims"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -269,7 +292,7 @@ export async function createClaimRequest(
 }
 
 export async function fetchMyClaims(token: string): Promise<ClaimSummary[]> {
-  const res = await fetch("/api/claims/mine", {
+  const res = await fetch(apiUrl("/api/claims/mine"), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load claim requests");
@@ -281,7 +304,7 @@ export async function fetchAdminClaims(
   status?: ClaimStatus
 ): Promise<ClaimSummary[]> {
   const qs = status ? `?status=${encodeURIComponent(status)}` : "";
-  const res = await fetch(`/api/admin/claims${qs}`, {
+  const res = await fetch(apiUrl(`/api/admin/claims${qs}`), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load admin claim queue");
@@ -293,7 +316,7 @@ export async function reviewAdminClaim(
   claimId: string,
   payload: ReviewClaimRequest
 ): Promise<ClaimSummary> {
-  const res = await fetch(`/api/admin/claims/${encodeURIComponent(claimId)}`, {
+  const res = await fetch(apiUrl(`/api/admin/claims/${encodeURIComponent(claimId)}`), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -311,7 +334,7 @@ export async function reviewAdminClaim(
 export async function fetchMyProfile(
   token: string
 ): Promise<{ profile: OwnedCandidateProfile | null }> {
-  const res = await fetch("/api/profiles/mine", {
+  const res = await fetch(apiUrl("/api/profiles/mine"), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load profile");
@@ -322,7 +345,7 @@ export async function createMyProfile(
   token: string,
   payload: CreateCandidateProfile
 ): Promise<{ id: string; profile: OwnedCandidateProfile }> {
-  const res = await fetch("/api/profiles", {
+  const res = await fetch(apiUrl("/api/profiles"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -342,7 +365,7 @@ export async function updateMyProfile(
   profileId: string,
   payload: UpdateCandidateProfile
 ): Promise<{ profile: OwnedCandidateProfile }> {
-  const res = await fetch(`/api/profiles/${encodeURIComponent(profileId)}`, {
+  const res = await fetch(apiUrl(`/api/profiles/${encodeURIComponent(profileId)}`), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -362,7 +385,7 @@ export async function uploadMyProfilePhoto(
   profileId: string,
   dataUrl: string
 ): Promise<CandidatePhoto> {
-  const res = await fetch(`/api/profiles/${encodeURIComponent(profileId)}/photos`, {
+  const res = await fetch(apiUrl(`/api/profiles/${encodeURIComponent(profileId)}/photos`), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -383,7 +406,7 @@ export async function deleteMyProfilePhoto(
   photoId: string
 ): Promise<void> {
   const res = await fetch(
-    `/api/profiles/${encodeURIComponent(profileId)}/photos/${encodeURIComponent(photoId)}`,
+    apiUrl(`/api/profiles/${encodeURIComponent(profileId)}/photos/${encodeURIComponent(photoId)}`),
     {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
@@ -397,7 +420,7 @@ export async function fetchAdminProfiles(
   status?: "pending" | "approved" | "rejected"
 ): Promise<AdminProfileSummary[]> {
   const qs = status ? `?status=${encodeURIComponent(status)}` : "";
-  const res = await fetch(`/api/admin/profiles${qs}`, {
+  const res = await fetch(apiUrl(`/api/admin/profiles${qs}`), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load admin profiles queue");
@@ -409,7 +432,7 @@ export async function reviewAdminProfile(
   profileId: string,
   payload: ReviewProfileRequest
 ): Promise<{ id: string; approvalStatus: string }> {
-  const res = await fetch(`/api/admin/profiles/${encodeURIComponent(profileId)}`, {
+  const res = await fetch(apiUrl(`/api/admin/profiles/${encodeURIComponent(profileId)}`), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -425,7 +448,7 @@ export async function reviewAdminProfile(
 }
 
 export async function fetchConversations(token: string): Promise<ConversationSummary[]> {
-  const res = await fetch("/api/conversations", {
+  const res = await fetch(apiUrl("/api/conversations"), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load conversations");
@@ -436,7 +459,7 @@ export async function startConversation(
   token: string,
   candidateId: string
 ): Promise<{ conversationId: string }> {
-  const res = await fetch("/api/conversations", {
+  const res = await fetch(apiUrl("/api/conversations"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -455,9 +478,12 @@ export async function fetchMessages(
   token: string,
   conversationId: string
 ): Promise<ChatMessage[]> {
-  const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const res = await fetch(
+    apiUrl(`/api/conversations/${encodeURIComponent(conversationId)}/messages`),
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
   if (!res.ok) throw new Error("Failed to load messages");
   return res.json() as Promise<ChatMessage[]>;
 }
@@ -467,14 +493,17 @@ export async function sendMessage(
   conversationId: string,
   body: string
 ): Promise<ChatMessage> {
-  const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ body }),
-  });
+  const res = await fetch(
+    apiUrl(`/api/conversations/${encodeURIComponent(conversationId)}/messages`),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ body }),
+    }
+  );
   if (!res.ok) throw new Error("Failed to send message");
   return res.json() as Promise<ChatMessage>;
 }
@@ -483,7 +512,7 @@ export async function markConversationRead(
   token: string,
   conversationId: string
 ): Promise<void> {
-  await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/read`, {
+  await fetch(apiUrl(`/api/conversations/${encodeURIComponent(conversationId)}/read`), {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
   });

@@ -25,13 +25,16 @@ Deploy **Postgres → API → Web** first so the upcoming **React Native (Expo)*
 
 ---
 
-## 2. Photo Storage — Cloudflare R2 (Free 10GB, Zero Egress)
+## 2. Photo Storage — Cloudinary (Free Tier, No Card Required)
 
-1. Create an R2 bucket (e.g., `soyarik-photos`).
-2. Generate an R2 API Token with **Object Read & Write** scoped to that bucket.
-3. Add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` to the API host's env vars.
-   - Optional: attach a custom domain / `r2.dev` public URL as `R2_PUBLIC_BASE_URL`.
-   - If omitted, the API proxies images directly via `GET /api/uploads/:filename`.
+1. Sign up at [cloudinary.com](https://cloudinary.com) (free plan, zero card required).
+2. From the **Dashboard**, copy:
+   - **Cloud Name** (`CLOUDINARY_CLOUD_NAME`)
+   - **API Key** (`CLOUDINARY_API_KEY`)
+   - **API Secret** (`CLOUDINARY_API_SECRET`)
+3. Add those 3 variables (plus optional `CLOUDINARY_FOLDER=soyarik`) to the API host's env vars.
+   - Photos are automatically served over Cloudinary's CDN with `f_auto,q_auto` (WebP/AVIF compression).
+   - Cloudflare R2 is also still supported if you ever set `R2_*` vars instead.
 
 ---
 
@@ -45,7 +48,7 @@ Deploy **Postgres → API → Web** first so the upcoming **React Native (Expo)*
   - `DATABASE_URL=<neon-or-supabase-url>`
   - `CLERK_SECRET_KEY=<sk_live_...>`
   - `CORS_ORIGIN=https://<your-web-domain>`
-  - `R2_*` vars (from step 2)
+  - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` *(from step 2)*
 
 > Verify after deploy: `GET https://<api-host>/health/db` returns `200` with `["pg_trgm","pgcrypto"]`.
 

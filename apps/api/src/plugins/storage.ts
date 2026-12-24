@@ -10,7 +10,7 @@ export interface StoredFileResult {
 }
 
 export interface StorageAdapter {
-  readonly kind: "local" | "r2";
+  readonly kind: "local" | "cloudinary" | "r2";
   saveImage(data: Buffer, ext: "jpg" | "png" | "webp"): Promise<StoredFileResult>;
   readImage(storageKey: string): Promise<{ data: Buffer; contentType: string } | null>;
   deleteImage(storageKey: string): Promise<void>;
@@ -58,6 +58,92 @@ function createLocalStorageAdapter(): StorageAdapter {
       } catch {
         // ignore missing file
       }
+    },
+  };
+}
+
+interface CloudinaryConfig {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+  folder: string;
+}
+
+function signCloudinaryParams(params: Record<string, string>, apiSecret: string): string {
+  const canonical = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  return createHash("sha1").update(`${canonical}${apiSecret}`).digest("hex");
+}
+
+function injectCloudinaryAutoFormat(secureUrl: string): string {
+  // Automatically serve WebP/AVIF + smart compression without distorting aspect ratio.
+  return secureUrl.replace("/upload/", "/upload/f_auto,q_auto/");
+}
+
+/**
+ * Dependency-free Cloudinary adapter (signed REST API over native fetch).
+ * Activated automatically when CLOUDINARY_* env vars are set (free tier, no card needed).
+ */
+function createCloudinaryStorageAdapter(cfg: CloudinaryConfig): StorageAdapter {
+  return {
+    kind: "cloudinary",
+    async saveImage(data, ext) {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const publicId = randomUUID();
+      const paramsToSign = {
+        folder: cfg.folder,
+        public_id: publicId,
+        timestamp,
+      };
+      const signature = signCloudinaryParams(paramsToSign, cfg.apiSecret);
+      const mime = CONTENT_TYPES[ext] ?? "image/jpeg";
+
+      const form = new FormData();
+      form.append("file", `data:${mime};base64,${data.toString("base64")}`);
+      form.append("api_key", cfg.apiKey);
+      form.append("timestamp", timestamp);
+      form.append("folder", cfg.folder);
+      form.append("public_id", publicId);
+      form.append("signature", signature);
+
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/image/upload`,
+        { method: "POST", body: form }
+      );
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => "");
+        throw new Error(`Cloudinary upload failed (${res.status}): ${errBody.slice(0, 200)}`);
+      }
+
+      const json = (await res.json()) as { public_id: string; secure_url: string };
+      return {
+        storageKey: json.public_id,
+        url: injectCloudinaryAutoFormat(json.secure_url),
+      };
+    },
+    async readImage() {
+      // Cloudinary serves images directly via its global CDN URL stored on candidate_photos.url.
+      return null;
+    },
+    async deleteImage(storageKey) {
+      if (!storageKey) return;
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const paramsToSign = { public_id: storageKey, timestamp };
+      const signature = signCloudinaryParams(paramsToSign, cfg.apiSecret);
+
+      const form = new FormData();
+      form.append("public_id", storageKey);
+      form.append("api_key", cfg.apiKey);
+      form.append("timestamp", timestamp);
+      form.append("signature", signature);
+
+      await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/image/destroy`,
+        { method: "POST", body: form }
+      ).catch(() => undefined);
     },
   };
 }
@@ -142,7 +228,6 @@ function signR2Request(
 
 /**
  * Dependency-free Cloudflare R2 adapter (AWS SigV4 over native fetch).
- * Activated automatically when R2_* env vars are configured in production.
  */
 function createR2StorageAdapter(cfg: R2Config): StorageAdapter {
   return {
@@ -180,7 +265,8 @@ function createR2StorageAdapter(cfg: R2Config): StorageAdapter {
       const arrayBuf = await res.arrayBuffer();
       return {
         data: Buffer.from(arrayBuf),
-        contentType: res.headers.get("content-type") ?? CONTENT_TYPES[ext] ?? "application/octet-stream",
+        contentType:
+          res.headers.get("content-type") ?? CONTENT_TYPES[ext] ?? "application/octet-stream",
       };
     },
     async deleteImage(storageKey) {
@@ -188,6 +274,20 @@ function createR2StorageAdapter(cfg: R2Config): StorageAdapter {
       const signed = signR2Request(cfg, "DELETE", storageKey, "");
       await fetch(signed.url, { method: "DELETE", headers: signed.headers }).catch(() => undefined);
     },
+  };
+}
+
+function getCloudinaryConfigFromEnv(): CloudinaryConfig | null {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+
+  return {
+    cloudName,
+    apiKey,
+    apiSecret,
+    folder: process.env.CLOUDINARY_FOLDER?.trim() || "soyarik",
   };
 }
 
@@ -218,8 +318,14 @@ declare module "fastify" {
 
 export const storagePlugin = fp(
   async (fastify) => {
+    const cloudinaryConfig = getCloudinaryConfigFromEnv();
     const r2Config = getR2ConfigFromEnv();
-    const adapter = r2Config ? createR2StorageAdapter(r2Config) : createLocalStorageAdapter();
+    const adapter = cloudinaryConfig
+      ? createCloudinaryStorageAdapter(cloudinaryConfig)
+      : r2Config
+        ? createR2StorageAdapter(r2Config)
+        : createLocalStorageAdapter();
+
     fastify.log.info({ storage: adapter.kind }, "Initialized photo storage adapter");
     fastify.decorate("storage", adapter);
 

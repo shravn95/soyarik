@@ -19,6 +19,7 @@ import type {
   OwnedCandidateProfile,
 } from "@soyarik/contracts";
 import {
+  apiUrl,
   createMyProfile,
   deleteMyProfilePhoto,
   fetchMyProfile,
@@ -361,7 +362,7 @@ export function MyProfilePage() {
                 key={photo.id}
                 className="group relative aspect-square overflow-hidden rounded-2xl border border-border-soft bg-surface-muted"
               >
-                <img src={photo.url} alt="" className="h-full w-full object-cover" />
+                <img src={apiUrl(photo.url)} alt="" className="h-full w-full object-cover" />
                 {photo.isPrimary && (
                   <span className="absolute left-1.5 top-1.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
                     {t("profile.primary")}

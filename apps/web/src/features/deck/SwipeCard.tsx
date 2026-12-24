@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DeckItem } from "@soyarik/contracts";
+import { apiUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface SwipeCardProps {
@@ -191,7 +192,7 @@ export function SwipeCard({
       >
         {candidate.primaryPhotoUrl ? (
           <img
-            src={candidate.primaryPhotoUrl}
+            src={apiUrl(candidate.primaryPhotoUrl)}
             alt={candidate.nameMr}
             className="h-full w-full object-cover"
             draggable={false}

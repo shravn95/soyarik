@@ -9,6 +9,7 @@ import {
   fetchMessages,
   markConversationRead,
   sendMessage,
+  wsUrl,
 } from "@/lib/api";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { cn } from "@/lib/utils";
@@ -131,8 +132,7 @@ export function MessagesPage({
         return;
       }
 
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const url = `${proto}//${window.location.host}/api/ws/chat?token=${encodeURIComponent(token)}`;
+      const url = wsUrl(`/api/ws/chat?token=${encodeURIComponent(token)}`);
       const ws = new WebSocket(url);
       activeSocket = ws;
 
