@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Turbo
+dist/
+build/
+.turbo/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Community dataset & local uploads (keep private — never commit real candidate data)
+data/*.xlsx
+data/*.xls
+data/*.csv
+apps/api/uploads/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

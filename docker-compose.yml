@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: soyarik-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-soyarik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soyarik_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-soyarik}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - soyarik_pgdata:/var/lib/postgresql/data
+      - ./packages/db/src/sql/0000_extensions.sql:/docker-entrypoint-initdb.d/0000_extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-soyarik} -d ${POSTGRES_DB:-soyarik}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  soyarik_pgdata:
