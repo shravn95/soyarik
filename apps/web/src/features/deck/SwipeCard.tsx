@@ -186,7 +186,7 @@ export function SwipeCard({
           <motion.div
             aria-hidden="true"
             style={{ opacity: skipTint }}
-            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-bl from-brand/35 via-pass/20 to-transparent"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-bl from-teal/40 via-aqua/35 to-transparent"
           />
 
           {/* Elastic LIKE Stamp */}
@@ -201,7 +201,7 @@ export function SwipeCard({
           {/* Elastic SKIP Stamp */}
           <motion.div
             style={{ opacity: skipOpacity, scale: skipScale }}
-            className="pointer-events-none absolute right-4 top-16 z-20 inline-flex rotate-12 items-center gap-1.5 rounded-2xl border-[3px] border-pass bg-white px-3.5 py-1 text-base font-extrabold tracking-wide text-pass shadow-lg sm:right-5 sm:top-20 sm:text-lg"
+            className="pointer-events-none absolute right-4 top-16 z-20 inline-flex rotate-12 items-center gap-1.5 rounded-2xl border-[3px] border-teal bg-white px-3.5 py-1 text-base font-extrabold tracking-wide text-teal shadow-lg sm:right-5 sm:top-20 sm:text-lg"
           >
             <X className="h-4.5 w-4.5 stroke-[3] sm:h-5 sm:w-5" />
             <span>{t("deck.passStamp")}</span>

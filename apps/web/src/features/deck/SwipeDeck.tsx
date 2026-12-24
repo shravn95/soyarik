@@ -183,16 +183,16 @@ export function SwipeDeck({
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3.5 sm:gap-5">
-      {/* Live Viewport Edge Color Gradients (GPU opacity-only for 60fps mobile swipe) */}
+      {/* Live Viewport Edge Color Gradients: Cool Aqua-Teal (Skip / Left) vs Warm Dribbble Pink (Like / Right) */}
       <motion.div
         aria-hidden="true"
         style={{ opacity: leftEdgeGlow }}
-        className="pointer-events-none fixed inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-pass/35 via-berry/15 to-transparent will-change-[opacity]"
+        className="pointer-events-none fixed inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-teal/35 via-aqua/40 to-transparent will-change-[opacity]"
       />
       <motion.div
         aria-hidden="true"
         style={{ opacity: rightEdgeGlow }}
-        className="pointer-events-none fixed inset-y-0 right-0 z-0 w-1/2 bg-gradient-to-l from-accent/40 via-petal/35 to-transparent will-change-[opacity]"
+        className="pointer-events-none fixed inset-y-0 right-0 z-0 w-1/2 bg-gradient-to-l from-accent/40 via-petal/40 to-transparent will-change-[opacity]"
       />
 
       {/* Top Status Strip */}
@@ -227,7 +227,7 @@ export function SwipeDeck({
               className={cn(
                 "pointer-events-none absolute left-1/2 top-1/2 z-40 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xl sm:h-16 sm:w-16",
                 burst.kind === "like" && "bg-accent text-white",
-                burst.kind === "skip" && "bg-brand text-white",
+                burst.kind === "skip" && "bg-teal text-white",
                 burst.kind === "star" && "bg-cream text-ink ring-2 ring-ink/15"
               )}
             >
@@ -338,12 +338,12 @@ export function SwipeDeck({
           disabled={!topItem}
           aria-label={t("deck.pass")}
           title={t("deck.pass")}
-          className="glass-control relative flex h-13 w-13 cursor-pointer items-center justify-center rounded-full text-pass transition-colors hover:bg-pass hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:h-14 sm:w-14"
+          className="glass-control relative flex h-13 w-13 cursor-pointer items-center justify-center rounded-full text-teal transition-colors hover:bg-teal hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:h-14 sm:w-14"
         >
           <motion.span
             aria-hidden="true"
             style={{ opacity: skipRingOpacity }}
-            className="pointer-events-none absolute -inset-1 rounded-full bg-pass/25 ring-2 ring-pass/55"
+            className="pointer-events-none absolute -inset-1 rounded-full bg-aqua/55 ring-2 ring-teal"
           />
           <X className="relative h-6.5 w-6.5 stroke-[2.6] sm:h-7 sm:w-7" />
         </motion.button>
@@ -404,7 +404,7 @@ export function SwipeDeck({
       {/* Action Legend + Keyboard Hint */}
       <div className="hidden flex-col items-center gap-1 text-center sm:flex">
         <div className="flex items-center gap-4 text-[11px] font-bold">
-          <span className="inline-flex items-center gap-1 text-pass">
+          <span className="inline-flex items-center gap-1 text-teal">
             <X className="h-3 w-3 stroke-[2.5]" />
             {t("deck.pass")}
           </span>
