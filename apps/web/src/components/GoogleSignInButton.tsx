@@ -85,17 +85,30 @@ export function GoogleSignInButton({
     }, REDIRECT_TIMEOUT_MS);
 
     try {
-      const origin = window.location.origin;
+      // Clear any stale/partial local sign-in state left from an earlier failed redirect
+      await signIn.reset().catch(() => {});
+
       const { error } = await signIn.sso({
         strategy: "oauth_google",
-        redirectUrl: `${origin}/`,
-        redirectCallbackUrl: `${origin}/sso-callback`,
+        redirectUrl: "/",
+        redirectCallbackUrl: "/sso-callback",
       });
       if (error) {
         clearTimer();
         console.error("Google sign-in failed:", error);
         setErrorMsg(error.message || "Google sign-in failed. Please try again.");
         setIsRedirecting(false);
+        return;
+      }
+
+      // If signIn.sso() returned without redirecting (edge case), log status for debugging
+      if (signIn.status === "complete") {
+        clearTimer();
+        await signIn.finalize({
+          navigate: ({ decorateUrl }) => {
+            window.location.replace(decorateUrl("/"));
+          },
+        });
       }
     } catch (err) {
       clearTimer();

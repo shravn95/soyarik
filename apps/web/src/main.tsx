@@ -2,7 +2,7 @@ import "./lib/i18n";
 import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { AuthenticateWithRedirectCallback, ClerkProvider } from "@clerk/react";
+import { ClerkProvider, HandleSSOCallback } from "@clerk/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { App } from "./App";
@@ -33,12 +33,16 @@ function SsoCallbackPage() {
         <Loader2 className="h-7 w-7 animate-spin text-accent" />
         <p className="text-sm font-bold text-ink">Signing you in with Google...</p>
       </div>
-      <AuthenticateWithRedirectCallback
-        transferable
-        signInForceRedirectUrl="/"
-        signUpForceRedirectUrl="/"
-        signInFallbackRedirectUrl="/"
-        signUpFallbackRedirectUrl="/"
+      <HandleSSOCallback
+        navigateToApp={({ decorateUrl }) => {
+          window.location.replace(decorateUrl("/"));
+        }}
+        navigateToSignIn={() => {
+          window.location.replace("/");
+        }}
+        navigateToSignUp={() => {
+          window.location.replace("/");
+        }}
       />
     </div>
   );
