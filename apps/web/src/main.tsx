@@ -24,7 +24,7 @@ if (!publishableKey) {
   );
 }
 
-const isSsoCallback = window.location.pathname === "/sso-callback";
+const isSsoCallback = window.location.pathname.replace(/\/+$/, "") === "/sso-callback";
 
 function SsoCallbackPage() {
   return (
