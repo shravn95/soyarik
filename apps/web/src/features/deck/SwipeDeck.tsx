@@ -182,7 +182,7 @@ export function SwipeDeck({
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3.5 sm:gap-5">
+    <div className="mx-auto flex max-w-[400px] flex-col items-center gap-3 sm:gap-4">
       {/* Live Viewport Edge Color Gradients: Cool Aqua-Teal (Skip / Left) vs Warm Dribbble Pink (Like / Right) */}
       <motion.div
         aria-hidden="true"
@@ -213,8 +213,8 @@ export function SwipeDeck({
         </button>
       </div>
 
-      {/* Card Stack Container — sized so card + dock + bottom tab bar fit on ONE mobile screen */}
-      <div className="relative z-10 h-[clamp(390px,calc(100dvh-285px),505px)] w-full">
+      {/* Bumble-Style Tall Portrait Stack — full face + info tray + dock fit comfortably on screen */}
+      <div className="relative z-10 h-[clamp(480px,calc(100dvh-235px),620px)] w-full">
         {/* Subtle floating feedback burst on Like / Skip / Star */}
         <AnimatePresence>
           {burst && (

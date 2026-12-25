@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { CandidatePhoto } from "@/components/CandidatePhoto";
 import { fetchCandidateDetail } from "@/lib/api";
 import type { LocalShortlistRecord, LocalSwipeRecord } from "@/lib/localStore";
 import { cn } from "@/lib/utils";
@@ -172,37 +173,47 @@ export function ShortlistPage({
                       onSelectCandidate(c.id);
                     }
                   }}
-                  className="min-w-0 cursor-pointer"
+                  className="flex min-w-0 flex-1 cursor-pointer items-start gap-3"
                 >
-                  <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                        c.category === "bride"
-                          ? "bg-accent-soft text-accent"
-                          : "bg-teal-soft text-teal"
-                      )}
-                    >
-                      {c.category === "bride" ? t("common.bride") : t("common.groom")}
-                    </span>
-                    {c.catalogs.map((cat) => (
+                  <CandidatePhoto
+                    src={c.photos[0]?.url}
+                    alt={c.nameMr}
+                    nameEn={c.nameEn}
+                    category={c.category}
+                    className="h-20 w-[60px] shrink-0 rounded-2xl border border-border-soft"
+                    initialsClassName="h-10 w-10 border-2 text-sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
                       <span
-                        key={`${cat.catalogId}-${cat.srNo ?? "x"}`}
-                        className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-muted"
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-bold text-ink",
+                          c.category === "bride" ? "bg-petal" : "bg-aqua"
+                        )}
                       >
-                        {i18n.language === "en" ? cat.name : (cat.nameMr ?? cat.name)}
-                        {cat.srNo !== null ? ` #${cat.srNo}` : ""}
+                        {c.category === "bride" ? t("common.bride") : t("common.groom")}
                       </span>
-                    ))}
+                      {c.catalogs.map((cat) => (
+                        <span
+                          key={`${cat.catalogId}-${cat.srNo ?? "x"}`}
+                          className="rounded-full bg-berry px-2 py-0.5 text-[10px] font-bold tabular-nums text-white"
+                        >
+                          {i18n.language === "en" ? cat.name : (cat.nameMr ?? cat.name)}
+                          {cat.srNo !== null ? ` #${cat.srNo}` : ""}
+                        </span>
+                      ))}
+                    </div>
+                    <h3 className="truncate text-base font-extrabold text-ink hover:text-accent">
+                      {c.nameMr}
+                    </h3>
+                    {c.birthYear !== null && (
+                      <p className="text-xs font-medium text-ink-muted">
+                        {c.birthYear}
+                        {c.heightRaw ? ` · ${c.heightRaw}` : ""}
+                        {c.subCaste ? ` · ${c.subCaste}` : ""}
+                      </p>
+                    )}
                   </div>
-                  <h3 className="text-base font-bold text-ink hover:text-accent">{c.nameMr}</h3>
-                  {c.birthYear !== null && (
-                    <p className="text-xs text-ink-muted">
-                      {c.birthYear}
-                      {c.heightRaw ? ` · ${c.heightRaw}` : ""}
-                      {c.subCaste ? ` · ${c.subCaste}` : ""}
-                    </p>
-                  )}
                 </div>
 
                 {tab === "shortlisted" ? (

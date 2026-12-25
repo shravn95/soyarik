@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DeckItem } from "@soyarik/contracts";
-import { apiUrl } from "@/lib/api";
+import { CandidatePhoto } from "@/components/CandidatePhoto";
 import { cn } from "@/lib/utils";
 
 interface SwipeCardProps {
@@ -40,15 +40,6 @@ interface SwipeCardProps {
 
 const SWIPE_THRESHOLD = 75;
 const SWIPE_VELOCITY = 420;
-
-function getInitials(nameEn: string, nameMr: string): string {
-  const words = nameEn.trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0]?.[0] ?? ""}${words[words.length - 1]?.[0] ?? ""}`.toUpperCase();
-  }
-  if (words[0]) return words[0].slice(0, 2).toUpperCase();
-  return nameMr.trim().slice(0, 2);
-}
 
 function getAge(birthYear: number | null): number | null {
   if (birthYear === null) return null;
@@ -69,9 +60,7 @@ export function SwipeCard({
 }: SwipeCardProps) {
   const { t, i18n } = useTranslation();
   const { candidate, compatibility } = item;
-  const isBride = candidate.category === "bride";
   const age = getAge(candidate.birthYear);
-  const initials = getInitials(candidate.nameEn, candidate.nameMr);
 
   // Each card owns its own independent X motion value so exits NEVER yank or stutter.
   const cardX = useMotionValue(0);
@@ -113,7 +102,7 @@ export function SwipeCard({
   }, [exitCommand, isTop, candidate.id]);
 
   // Top card GPU-only transforms (transform + opacity only — zero expensive blur reflows)
-  const rotate = useTransform(cardX, [-260, 0, 260], [-14, 0, 14]);
+  const rotate = useTransform(cardX, [-260, 0, 260], [-13, 0, 13]);
   const likeOpacity = useTransform(cardX, [20, 95], [0, 1]);
   const likeScale = useTransform(cardX, [20, 85, 140], [0.75, 1.06, 1]);
   const likeTint = useTransform(cardX, [6, 130], [0, 0.36]);
@@ -123,12 +112,12 @@ export function SwipeCard({
   const skipTint = useTransform(cardX, [-130, -6], [0.34, 0]);
 
   // Behind-card smooth rise & scale linked to top card drag
-  const baseScale = Math.max(0.92, 1 - stackIndex * 0.042);
-  const targetScale = Math.max(0.94, 1 - Math.max(0, stackIndex - 1) * 0.042);
+  const baseScale = Math.max(0.92, 1 - stackIndex * 0.04);
+  const targetScale = Math.max(0.94, 1 - Math.max(0, stackIndex - 1) * 0.04);
   const baseY = stackIndex * 10;
   const targetY = Math.max(0, stackIndex - 1) * 10;
-  const baseOpacity = Math.max(0.6, 1 - stackIndex * 0.18);
-  const targetOpacity = Math.max(0.82, 1 - Math.max(0, stackIndex - 1) * 0.18);
+  const baseOpacity = Math.max(0.62, 1 - stackIndex * 0.17);
+  const targetOpacity = Math.max(0.84, 1 - Math.max(0, stackIndex - 1) * 0.17);
 
   const behindScale = useTransform(deckProgress, [-160, 0, 160], [targetScale, baseScale, targetScale]);
   const behindY = useTransform(deckProgress, [-160, 0, 160], [targetY, baseY, targetY]);
@@ -151,10 +140,10 @@ export function SwipeCard({
 
   const scoreTone =
     compatibility.score >= 80
-      ? "bg-brand text-cream border-brand"
+      ? "bg-brand/92 text-cream border-white/15"
       : compatibility.score >= 60
-        ? "bg-cream text-ink border-ink/15"
-        : "bg-surface text-ink border-border-soft";
+        ? "bg-cream/95 text-ink border-ink/10"
+        : "bg-white/92 text-ink border-ink/10";
 
   return (
     <motion.article
@@ -171,7 +160,7 @@ export function SwipeCard({
       dragMomentum={false}
       onDragEnd={isTop ? handleDragEnd : undefined}
       className={cn(
-        "glass-deck-card absolute inset-0 flex select-none flex-col overflow-hidden rounded-[28px] will-change-transform sm:rounded-[32px]",
+        "glass-deck-card absolute inset-0 flex select-none flex-col overflow-hidden rounded-[28px] bg-white will-change-transform sm:rounded-[32px]",
         isTop ? "cursor-grab active:cursor-grabbing" : "pointer-events-none"
       )}
     >
@@ -181,18 +170,18 @@ export function SwipeCard({
           <motion.div
             aria-hidden="true"
             style={{ opacity: likeTint }}
-            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-br from-accent/45 via-petal/30 to-transparent"
+            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-br from-accent/45 via-petal/25 to-transparent"
           />
           <motion.div
             aria-hidden="true"
             style={{ opacity: skipTint }}
-            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-bl from-teal/40 via-aqua/35 to-transparent"
+            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-bl from-teal/40 via-aqua/30 to-transparent"
           />
 
           {/* Elastic LIKE Stamp */}
           <motion.div
             style={{ opacity: likeOpacity, scale: likeScale }}
-            className="pointer-events-none absolute left-4 top-16 z-20 inline-flex -rotate-12 items-center gap-1.5 rounded-2xl border-[3px] border-accent bg-white px-3.5 py-1 text-base font-extrabold tracking-wide text-accent shadow-lg sm:left-5 sm:top-20 sm:text-lg"
+            className="pointer-events-none absolute left-4 top-16 z-30 inline-flex -rotate-12 items-center gap-1.5 rounded-2xl border-[3px] border-accent bg-white px-3.5 py-1 text-base font-extrabold tracking-wide text-accent shadow-lg sm:left-5 sm:top-20 sm:text-lg"
           >
             <Heart className="h-4.5 w-4.5 fill-accent sm:h-5 sm:w-5" />
             <span>{t("deck.likeStamp")}</span>
@@ -201,7 +190,7 @@ export function SwipeCard({
           {/* Elastic SKIP Stamp */}
           <motion.div
             style={{ opacity: skipOpacity, scale: skipScale }}
-            className="pointer-events-none absolute right-4 top-16 z-20 inline-flex rotate-12 items-center gap-1.5 rounded-2xl border-[3px] border-teal bg-white px-3.5 py-1 text-base font-extrabold tracking-wide text-teal shadow-lg sm:right-5 sm:top-20 sm:text-lg"
+            className="pointer-events-none absolute right-4 top-16 z-30 inline-flex rotate-12 items-center gap-1.5 rounded-2xl border-[3px] border-teal bg-white px-3.5 py-1 text-base font-extrabold tracking-wide text-teal shadow-lg sm:right-5 sm:top-20 sm:text-lg"
           >
             <X className="h-4.5 w-4.5 stroke-[3] sm:h-5 sm:w-5" />
             <span>{t("deck.passStamp")}</span>
@@ -209,38 +198,23 @@ export function SwipeCard({
         </>
       )}
 
-      {/* Compact Mobile-Friendly Hero Header (#FCB7C7 / #9ED3DC / #F7FFE0) */}
-      <div
-        className={cn(
-          "relative flex h-36 shrink-0 flex-col items-center justify-center overflow-hidden px-4 sm:h-44",
-          isBride
-            ? "bg-gradient-to-br from-petal via-petal/65 to-cream"
-            : "bg-gradient-to-br from-aqua via-aqua/70 to-cream"
-        )}
-      >
-        {candidate.primaryPhotoUrl ? (
-          <img
-            src={apiUrl(candidate.primaryPhotoUrl)}
-            alt={candidate.nameMr}
-            className="h-full w-full object-cover"
-            draggable={false}
-          />
-        ) : (
-          <div
-            className={cn(
-              "relative flex h-20 w-20 items-center justify-center rounded-full border-4 border-white text-2xl font-extrabold tracking-tight text-white shadow-lg sm:h-24 sm:w-24 sm:text-3xl",
-              isBride ? "bg-gradient-to-br from-berry to-accent" : "bg-brand"
-            )}
-          >
-            {initials}
-          </div>
-        )}
+      {/* Bumble-Style Full-Bleed Portrait Hero (~70% of card height, face always preserved) */}
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <CandidatePhoto
+          src={candidate.primaryPhotoUrl}
+          alt={candidate.nameMr}
+          nameEn={candidate.nameEn}
+          category={candidate.category}
+          priority={isTop}
+          className="h-full w-full"
+          initialsClassName="h-24 w-24 text-3xl sm:h-28 sm:w-28 sm:text-4xl"
+        />
 
-        {/* Top Bar Overlay */}
-        <div className="absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
+        {/* Top Minimal Pill Bar */}
+        <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2">
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-sm sm:px-3 sm:text-xs",
+              "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-md sm:px-3 sm:text-xs",
               scoreTone
             )}
           >
@@ -249,80 +223,92 @@ export function SwipeCard({
           </span>
 
           <div className="flex items-center gap-1.5">
+            {candidate.maritalStatus === "remarriage" && (
+              <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-extrabold text-coral shadow-md">
+                {t("card.remarriage")}
+              </span>
+            )}
             {candidate.catalogs.slice(0, 1).map((cat) => (
               <span
                 key={`${cat.catalogId}-${cat.srNo ?? "x"}`}
-                className="inline-flex items-center gap-1 rounded-full bg-berry px-2.5 py-1 text-[11px] font-bold tabular-nums text-white shadow-sm"
+                className="inline-flex items-center gap-1 rounded-full bg-berry/95 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white shadow-md"
               >
                 {i18n.language === "en" ? cat.name : (cat.nameMr ?? cat.name)}
                 {cat.srNo !== null ? ` #${cat.srNo}` : ""}
               </span>
             ))}
-
-            {isTop && (
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleShortlist(candidate.id);
-                }}
-                aria-label={t("deck.shortlist")}
-                className={cn(
-                  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-white shadow-sm transition-transform active:scale-90 sm:h-9 sm:w-9",
-                  isShortlisted ? "bg-cream text-accent" : "text-ink-muted hover:text-accent"
-                )}
-              >
-                <Star className={cn("h-4 w-4", isShortlisted && "fill-accent text-accent")} />
-              </button>
-            )}
           </div>
+        </div>
+
+        {/* Rich Bottom Dark Scrim for High-Contrast Overlaid Name & Quick Facts */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-ink/92 via-ink/50 to-transparent"
+        />
+
+        {/* Bumble-Style Overlaid Name, Age, Subtitle & Floating Shortlist Star */}
+        <div className="absolute inset-x-4 bottom-3.5 z-10 flex items-end justify-between gap-3">
+          <div className="min-w-0 flex-1 text-white">
+            <h3 className="line-clamp-1 text-[23px] font-extrabold leading-tight tracking-[-0.03em] drop-shadow-sm sm:text-[26px]">
+              {candidate.nameMr}
+              {age !== null ? (
+                <span className="font-semibold text-white/90">, {age}</span>
+              ) : null}
+            </h3>
+
+            {candidate.nameEn &&
+              candidate.nameEn.toLowerCase() !== candidate.nameMr.toLowerCase() && (
+                <p className="mt-0.5 truncate text-xs font-medium capitalize text-white/80">
+                  {candidate.nameEn}
+                </p>
+              )}
+
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums">
+              {candidate.workCity && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-white backdrop-blur-xs">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  {candidate.workCity}
+                </span>
+              )}
+              {candidate.heightRaw && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-white backdrop-blur-xs">
+                  <Ruler className="h-3 w-3 shrink-0" />
+                  {candidate.heightRaw}
+                </span>
+              )}
+              {candidate.subCaste && (
+                <span className="rounded-full bg-cream/95 px-2.5 py-0.5 text-ink">
+                  {candidate.subCaste}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {isTop && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleShortlist(candidate.id);
+              }}
+              aria-label={t("deck.shortlist")}
+              title={t("deck.shortlist")}
+              className={cn(
+                "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform active:scale-90",
+                isShortlisted
+                  ? "bg-cream text-accent ring-2 ring-accent/40"
+                  : "bg-white text-ink hover:bg-cream hover:text-accent"
+              )}
+            >
+              <Star className={cn("h-5 w-5", isShortlisted && "fill-accent text-accent")} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Crisp Non-Scrolling Card Body (zero drag vs scroll fighting on mobile) */}
-      <div className="relative z-10 flex flex-1 flex-col gap-2.5 overflow-hidden px-4 py-3.5 sm:gap-3 sm:px-5 sm:py-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="line-clamp-1 text-xl font-extrabold leading-tight tracking-[-0.03em] text-ink sm:text-[22px]">
-              {candidate.nameMr}
-            </h3>
-            {candidate.maritalStatus === "remarriage" && (
-              <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[10px] font-bold text-coral">
-                {t("card.remarriage")}
-              </span>
-            )}
-          </div>
-          {candidate.nameEn &&
-            candidate.nameEn.toLowerCase() !== candidate.nameMr.toLowerCase() && (
-              <p className="truncate text-xs font-medium capitalize text-ink-muted">
-                {candidate.nameEn}
-              </p>
-            )}
-        </div>
-
-        {/* Key Numeric Facts */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums text-ink sm:text-xs">
-          {candidate.birthYear !== null && (
-            <span className="rounded-lg bg-surface-muted px-2 py-1">
-              {candidate.birthYear}
-              {age !== null ? ` · ${age} ${t("common.years")}` : ""}
-            </span>
-          )}
-          {candidate.heightRaw && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-aqua/45 px-2 py-1">
-              <Ruler className="h-3 w-3 text-ink" />
-              {candidate.heightRaw}
-            </span>
-          )}
-          {candidate.subCaste && (
-            <span className="rounded-lg border border-ink/10 bg-cream px-2 py-1 text-ink">
-              {candidate.subCaste}
-            </span>
-          )}
-        </div>
-
-        {/* Matched Criteria Pills (capped cleanly so card never clips on small phones) */}
+      {/* Compact Crisp White Details Tray Below Photo */}
+      <div className="relative z-10 flex shrink-0 flex-col gap-2 bg-white px-4 py-3 sm:px-5 sm:py-3.5">
         {compatibility.matchedCriteria.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {compatibility.matchedCriteria.slice(0, 4).map((key) => (
@@ -337,37 +323,33 @@ export function SwipeCard({
           </div>
         )}
 
-        {/* Education / Occupation / City / Income */}
-        <div className="space-y-1 text-xs text-ink sm:space-y-1.5 sm:text-sm">
+        <div className="space-y-1 text-xs text-ink sm:text-[13px]">
           {candidate.educationRaw && (
-            <div className="flex items-start gap-2">
-              <GraduationCap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent sm:h-4 sm:w-4" />
-              <span className="line-clamp-1 font-medium">{candidate.educationRaw}</span>
+            <div className="flex items-center gap-2">
+              <GraduationCap className="h-3.5 w-3.5 shrink-0 text-accent" />
+              <span className="line-clamp-1 font-semibold">{candidate.educationRaw}</span>
             </div>
           )}
-          {candidate.occupationRaw && (
-            <div className="flex items-start gap-2">
-              <Briefcase className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted sm:h-4 sm:w-4" />
-              <span className="line-clamp-1">{candidate.occupationRaw}</span>
+          {(candidate.occupationRaw || candidate.incomeRaw) && (
+            <div className="flex items-center justify-between gap-2">
+              {candidate.occupationRaw ? (
+                <div className="flex min-w-0 items-center gap-2">
+                  <Briefcase className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                  <span className="line-clamp-1 text-ink-muted">{candidate.occupationRaw}</span>
+                </div>
+              ) : (
+                <span />
+              )}
+              {candidate.incomeRaw && (
+                <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-berry">
+                  {candidate.incomeRaw}
+                </span>
+              )}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-0.5">
-            {candidate.workCity && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-teal">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                {candidate.workCity}
-              </span>
-            )}
-            {candidate.incomeRaw && (
-              <span className="text-xs font-extrabold text-berry sm:text-sm">
-                {candidate.incomeRaw}
-              </span>
-            )}
-          </div>
         </div>
 
-        {/* Footer row */}
-        <div className="mt-auto flex items-center justify-between border-t border-border-soft pt-2.5">
+        <div className="flex items-center justify-between border-t border-border-soft pt-2.5">
           {candidate.primaryPhone ? (
             <a
               href={`tel:${candidate.primaryPhone}`}
@@ -394,7 +376,7 @@ export function SwipeCard({
               e.stopPropagation();
               onOpenDetails(candidate.id);
             }}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent active:scale-95"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent active:scale-95"
           >
             <Info className="h-3.5 w-3.5" />
             <span>{t("card.viewDetails")}</span>

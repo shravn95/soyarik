@@ -16,6 +16,8 @@ build/
 data/*.xlsx
 data/*.xls
 data/*.csv
+data/*.pdf
+data/extracted_photos/
 apps/api/uploads/
 
 # Logs & OS

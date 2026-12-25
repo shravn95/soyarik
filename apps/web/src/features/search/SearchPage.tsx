@@ -37,7 +37,7 @@ interface SearchPageProps {
   onSelectCandidate: (candidateId: string) => void;
 }
 
-const PAGE_SIZE = 18;
+const PAGE_SIZE = 20;
 
 const HEIGHT_OPTIONS: Array<{ inches: number; label: string }> = [
   { inches: 58, label: "4'10\"" },
@@ -546,7 +546,7 @@ export function SearchPage({
       {data && data.candidates.length > 0 && (
         <div
           className={cn(
-            "grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3",
+            "grid grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
             searchQuery.isPlaceholderData && "opacity-60"
           )}
         >
@@ -631,7 +631,7 @@ export function SearchPage({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {data.familyMatches.map((match) => (
               <CandidateCard
                 key={match.id}

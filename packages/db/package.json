@@ -14,6 +14,7 @@
     "db:push": "drizzle-kit push",
     "db:indexes": "tsx src/apply-indexes.ts",
     "db:seed": "tsx src/seed.ts",
+    "db:seed-photos": "tsx src/seed-photos.ts",
     "db:set-admin": "tsx src/set-admin.ts",
     "db:studio": "drizzle-kit studio"
   },
