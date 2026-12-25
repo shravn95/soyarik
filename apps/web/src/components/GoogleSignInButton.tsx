@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSignIn } from "@clerk/react";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -37,6 +37,8 @@ interface GoogleSignInButtonProps {
   className?: string;
 }
 
+const REDIRECT_TIMEOUT_MS = 10_000;
+
 export function GoogleSignInButton({
   label,
   size = "md",
@@ -45,12 +47,43 @@ export function GoogleSignInButton({
   const { t } = useTranslation();
   const { signIn } = useSignIn();
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const timeoutRef = useRef<number | null>(null);
 
   const text = label ?? (size === "sm" ? t("auth.signIn") : t("auth.signInGoogle"));
 
+  const clearTimer = () => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  };
+
+  // Reset spinner if user returns via browser Back/Forward cache (bfcache)
+  useEffect(() => {
+    const onPageShow = () => {
+      clearTimer();
+      setIsRedirecting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      clearTimer();
+    };
+  }, []);
+
   async function handleGoogleLogin() {
     if (!signIn || isRedirecting) return;
+    setErrorMsg(null);
     setIsRedirecting(true);
+
+    // Safety fallback: never leave the button spinning forever if navigation is blocked/stalled
+    clearTimer();
+    timeoutRef.current = window.setTimeout(() => {
+      setIsRedirecting(false);
+      setErrorMsg("Sign-in took too long. Please try again.");
+    }, REDIRECT_TIMEOUT_MS);
+
     try {
       const origin = window.location.origin;
       const { error } = await signIn.sso({
@@ -59,34 +92,43 @@ export function GoogleSignInButton({
         redirectCallbackUrl: `${origin}/sso-callback`,
       });
       if (error) {
+        clearTimer();
         console.error("Google sign-in failed:", error);
+        setErrorMsg(error.message || "Google sign-in failed. Please try again.");
         setIsRedirecting(false);
       }
     } catch (err) {
+      clearTimer();
       console.error("Google sign-in error:", err);
+      setErrorMsg(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
       setIsRedirecting(false);
     }
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void handleGoogleLogin()}
-      disabled={!signIn || isRedirecting}
-      className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#dadce0] bg-white font-semibold text-[#1f1f1f] shadow-[0_1px_2px_rgba(60,64,67,0.12),0_1px_3px_1px_rgba(60,64,67,0.06)] transition-all hover:border-[#c6c9ce] hover:bg-[#f8f9fa] hover:shadow-[0_2px_6px_rgba(60,64,67,0.16)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4]/40 disabled:cursor-wait disabled:opacity-70",
-        size === "sm"
-          ? "h-9 px-3.5 text-[13px] leading-none"
-          : "h-11 px-5 text-sm leading-none",
-        className
+    <div className={cn("inline-flex flex-col items-center gap-1.5", className)}>
+      <button
+        type="button"
+        onClick={() => void handleGoogleLogin()}
+        disabled={!signIn || isRedirecting}
+        className={cn(
+          "inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#dadce0] bg-white font-semibold text-[#1f1f1f] shadow-[0_1px_2px_rgba(60,64,67,0.12),0_1px_3px_1px_rgba(60,64,67,0.06)] transition-all hover:border-[#c6c9ce] hover:bg-[#f8f9fa] hover:shadow-[0_2px_6px_rgba(60,64,67,0.16)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4]/40 disabled:cursor-wait disabled:opacity-70",
+          size === "sm"
+            ? "h-9 px-3.5 text-[13px] leading-none"
+            : "h-11 px-5 text-sm leading-none"
+        )}
+      >
+        {isRedirecting ? (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#4285F4]" />
+        ) : (
+          <GoogleLogo className={size === "sm" ? "h-4 w-4" : "h-[18px] w-[18px]"} />
+        )}
+        <span>{text}</span>
+      </button>
+
+      {errorMsg && (
+        <p className="max-w-xs text-center text-[11px] font-medium text-pass">{errorMsg}</p>
       )}
-    >
-      {isRedirecting ? (
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#4285F4]" />
-      ) : (
-        <GoogleLogo className={size === "sm" ? "h-4 w-4" : "h-[18px] w-[18px]"} />
-      )}
-      <span>{text}</span>
-    </button>
+    </div>
   );
 }
